@@ -8,7 +8,7 @@
 A security assessment of a small PyTorch image classifier: how easily it can be fooled, whether changed training labels can be found, and how to refuse a tampered model file.
 
 > [!NOTE]
-> **How to read this repository.** The results are the ones recorded in the original lab. The code is a clean reference version of the design, prepared for publication with example names and addresses. It is not an export of the original environment. Lab evidence is listed in [`evidence/`](evidence/) and is added only after it has been sanitised.
+> **How to read this repository.** The results and charts are from the original lab. [`evidence/`](evidence/) holds its charts and terminal screenshots. The original scripts and model files are not published here yet. The code in `src/` is a separate reference version, prepared for publication after the lab.
 
 ## Architecture
 
@@ -30,11 +30,36 @@ A security assessment of a small PyTorch image classifier: how easily it can be 
 | Changed labels found with a trusted manifest | 2,400 of 2,400 |
 | Model integrity tests | 8/8 |
 
+### Accuracy by attack strength
+
+![Original chart: FGSM accuracy of the baseline and hardened models](evidence/screenshots/06-final-robustness.png)
+
+| FGSM epsilon | 0.00 | 0.05 | 0.10 | 0.15 | 0.20 | 0.25 | 0.30 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | 98.27% | 89.95% | 67.83% | 35.80% | 13.60% | 4.37% | 1.34% |
+| Hardened | 96.96% | 93.20% | 86.46% | 76.93% | 64.10% | 49.78% | 35.60% |
+
+PGD-10 used epsilon 0.20, a step size of 0.04 and two starts. An image counts as robust only if it survives every step.
+
+### Accuracy did not reveal the changed labels
+
+A model trained on 12,000 images with 2,400 wrong labels scored **93.22%**. The model trained on clean labels scored **92.62%**. The damaged training data gave the *higher* score, so accuracy alone would have hidden the problem. The manifest check found all 2,400 changes. This is one run with one seed. It does not mean that wrong labels help.
+
 ### What the numbers say
 
 - **High accuracy is not robustness.** A model that was right 98.27% of the time was almost always wrong under PGD.
 - **The defence helped, and it is still weak.** After adversarial training, PGD-10 still fooled the model more than 80% of the time. Reporting only the FGSM gain would give a false sense of safety.
 - **Label detection depends on the manifest.** It finds every change made *after* the manifest was created. It cannot find data that was already bad.
+
+## In the lab
+
+![Training run and confusion matrix on 10,000 test images](evidence/screenshots/08-terminal-training.png)
+
+*Training run and confusion matrix on 10,000 test images*
+
+![Signed model checks: altered, unsigned and swapped models are denied](evidence/screenshots/11-terminal-signed-models.png)
+
+*Signed model checks: altered, unsigned and swapped models are denied*
 
 ## Reference run
 
@@ -70,7 +95,8 @@ python src/assess.py --data data --out evidence/my-run.json   # a few minutes on
 
 | Path | Purpose |
 |---|---|
-| [`src/modelsec/model.py`](src/modelsec/model.py) | CNN with 26,698 parameters |
+| [`evidence/`](evidence/) | Original charts and terminal screenshots |
+| [`src/modelsec/model.py`](src/modelsec/model.py) | Reference CNN with 26,698 parameters |
 | [`src/modelsec/attacks.py`](src/modelsec/attacks.py) | FGSM and PGD |
 | [`src/modelsec/poisoning.py`](src/modelsec/poisoning.py) | Manifest and changed-record search |
 | [`src/modelsec/integrity.py`](src/modelsec/integrity.py) | Signing and verified loading |
